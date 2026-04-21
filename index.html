@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول اشتراكات الروضة</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f6; 
+            padding: 20px; 
+            direction: rtl;
+        }
+        .container { max-width: 900px; margin: auto; }
+        h2 { text-align: center; color: #d32f2f; margin-bottom: 25px; }
+
+        .table-container { 
+            background: #fff; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            border-top: 5px solid #d32f2f;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #d32f2f; color: white; padding: 15px; font-size: 16px; }
+        td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; font-size: 15px; }
+        
+        tbody tr:nth-child(even) { background-color: #ffffff; }
+        tbody tr:nth-child(odd) { background-color: #fff5f5; }
+
+        .expired-row { background-color: #ffcdd2 !important; color: #b71c1c !important; font-weight: bold; }
+        
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .status-expired { background: #ffebee; color: #c62828; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>جدول متابعة اشتراكات الطلاب</h2>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>اسم الطالب</th>
+                    <th>الأب</th>
+                    <th>نهاية الاشتراك</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const supabaseUrl = "https://jvhcgywjvbpiphoumzwx.supabase.co";
+    const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2aGNneXdqdmJwaXBob3Vtend4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3NjE3NjgsImV4cCI6MjA5MjMzNzc2OH0.PcWx-2-1cY1U_m_XlM0FJNqTB4ewCu1PkGsKusLOdAo";
+    const _supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    async function loadData() {
+        // جلب الحقول المطلوبة فقط
+        const { data, error } = await _supabase
+            .from('kids')
+            .select('student, father, end')
+            .order('id', { ascending: false });
+            
+        if (error) return;
+
+        const tbody = document.getElementById("tbody");
+        const today = new Date();
+        const tomorrow = new Date();
+        tomorrow.setDate(today.getDate() + 1);
+
+        tbody.innerHTML = data.map(item => {
+            const endDate = new Date(item.end);
+            const isExpiringSoon = endDate <= tomorrow;
+            
+            const rowClass = isExpiringSoon ? 'class="expired-row"' : '';
+            const statusLabel = isExpiringSoon 
+                ? '<span class="status-badge status-expired">منتهي / يرجى التجديد ⚠️</span>' 
+                : '<span class="status-badge status-active">نشط ✅</span>';
+
+            return `
+                <tr ${rowClass}>
+                    <td>${item.student}</td>
+                    <td>${item.father}</td>
+                    <td>${item.end}</td>
+                    <td>${statusLabel}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    loadData();
+</script>
+</body>
+</html>
